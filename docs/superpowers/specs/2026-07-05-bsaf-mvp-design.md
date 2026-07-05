@@ -56,7 +56,7 @@ BSAF-01/
 ├── .claude/commands/
 │   ├── task.md
 │   ├── wrap.md
-│   └── project-init.md
+│   └── bsaf.md
 └── templates/
     ├── project-state.md
     ├── project-decisions.md
@@ -68,7 +68,7 @@ BSAF-01/
         └── handoff.md
 ```
 
-Al instalarse en un proyecto consumidor vía `/project-init`, el layout de ese proyecto
+Al instalarse en un proyecto consumidor vía `/bsaf`, el layout de ese proyecto
 (`docs/project-state.md`, `docs/tasks/NNN-slug/`, etc.) es idéntico al de MDpreset — sin
 cambios estructurales ahí, solo cambia el contenido de `manual.md` y de `current-task.md`.
 
@@ -194,8 +194,10 @@ Además de los pasos existentes de MDpreset (destilar a project docs, mover tare
 - Repo nuevo: **BSAF-01** (privado).
 - `install.sh`: destino `~/.claude/bsaf/` (antes `~/.claude/mdpreset/`) — convive sin
   conflicto si el usuario todavía tiene MDpreset instalado en su carpeta original.
-- Comandos mantienen el mismo nombre (`/task`, `/wrap`, `/project-init`) — cero fricción de
-  migración; si ya estaban instalados desde MDpreset, se sobrescriben con la versión BSAF.
+- `/task` y `/wrap` mantienen el mismo nombre — cero fricción; si ya estaban instalados
+  desde MDpreset, se sobrescriben con la versión BSAF.
+- `/project-init` se renombra a **`/bsaf`** — nombre más memorable y evita choque si el
+  usuario todavía tiene el `/project-init` de MDpreset instalado (pueden convivir).
 - `README.md`, `CLAUDE.md`/`AGENTS.md` (del propio repo BSAF-01, instrucciones para quien
   edite el preset): referencias "MDpreset" → "BSAF".
 - El manifiesto (`BSAF_Handbook_Manifesto_v0.2.md`) se copia a `docs/MANIFESTO.md` — queda
@@ -223,7 +225,7 @@ Además de los pasos existentes de MDpreset (destilar a project docs, mover tare
 Walkthrough manual end-to-end antes de dar por cerrado el MVP:
 1. `./install.sh` en local, confirmar que deja comandos en `~/.claude/commands/` y material
    en `~/.claude/bsaf/`.
-2. `/project-init` en un proyecto de prueba vacío, confirmar estructura `docs/` y pointers.
+2. `/bsaf` en un proyecto de prueba vacío, confirmar estructura `docs/` y pointers.
 3. `/task new` completo (greenfield y brownfield) confirmando que el agente redacta el
    archivo, no el usuario.
 4. Cambio de etapa conversacional, confirmar que se actualiza el campo.
