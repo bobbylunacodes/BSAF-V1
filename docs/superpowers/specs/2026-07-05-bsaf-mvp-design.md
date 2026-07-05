@@ -51,8 +51,8 @@ BSAF-01/
 ├── manual.md                  # fuente única de rutinas (ejecutable por el agente)
 ├── README.md
 ├── install.sh                 # instala a ~/.claude/commands/ y ~/.claude/bsaf/
-├── AGENTS.md
-├── CLAUDE.md
+├── AGENTS.md                   # instrucciones para editar ESTE repo (el preset), no se inyecta a nadie
+├── CLAUDE.md                   # ídem, para Claude Code editando este repo
 ├── .claude/commands/
 │   ├── task.md
 │   ├── wrap.md
@@ -60,8 +60,8 @@ BSAF-01/
 └── templates/
     ├── project-state.md
     ├── project-decisions.md
-    ├── claude-pointer.md
-    ├── agents-pointer.md
+    ├── claude-pointer.md       # snippet que /bsaf INYECTA al CLAUDE.md de un proyecto consumidor
+    ├── agents-pointer.md       # snippet que /bsaf INYECTA al AGENTS.md de un proyecto consumidor
     └── task/
         ├── current-task.md    # MODIFICADO: + Modo, Etapa actual, Ideas fuera de alcance
         ├── decision-log.md
