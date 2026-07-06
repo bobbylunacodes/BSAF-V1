@@ -1,6 +1,7 @@
 # Tarea — <NNN-slug>
 **Modo:** <Greenfield|Brownfield>
 **Etapa actual:** <Discover|Frame|Spec|Design|Challenge|Build|Verify>
+**Recorrido:** <etapas recorridas: hechas con ✓, la actual con (actual), separadas por · — p.ej. `Frame ✓ · Spec ✓ · Design (actual)`>
 **Objetivo:** <una frase>
 **Alcance:** <qué entra / qué no>
 

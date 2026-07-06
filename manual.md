@@ -1,3 +1,4 @@
+<!-- BSAF preset v0.1.0 — manual.md (fuente única de rutinas) -->
 # Manual BSAF — Bobby Software AI Framework
 
 Este archivo es la **fuente única** de las rutinas de BSAF. Claude las ejecuta vía slash
@@ -25,27 +26,30 @@ Regla que aplica a **todas** las rutinas de abajo:
 
 ------------------------------------------------------------------------
 
-## Modelo de memoria — tres capas
+## Modelo de memoria
 
-- **Proyecto (broad):** `docs/project-state.md`, `docs/project-decisions.md`. Estado y
+Tres capas, pero **solo dos viven en disco** — la tercera es efímera por diseño:
+
+- **Proyecto (durable):** `docs/project-state.md`, `docs/project-decisions.md`. Estado y
   decisiones de todo el proyecto. Fuente de verdad estable, larga vida.
-- **Tarea (granular):** `docs/tasks/NNN-slug/`. Memoria de trabajo viva de una feature.
-  Efímera; se destila al proyecto al cerrar la tarea con `/wrap done`.
-- **Sesión (volátil):** la conversación actual. Se destruye al `/clear` después de `/wrap`.
-  No tiene archivo — su único legado durable es lo que `/wrap` escribió a disco. Por eso la
-  regla de oro: **nunca hagas `/clear` sin `/wrap` antes.**
+- **Tarea (durable):** `docs/tasks/NNN-slug/`. Memoria de trabajo viva de una feature.
+  Efímera respecto al proyecto (se destila y archiva al cerrar con `/wrap done`), pero
+  persiste en disco entre sesiones.
+- **Sesión (volátil, sin archivo):** la conversación actual. Su único legado durable es lo
+  que `/wrap` escribió a disco antes del `/clear`. No hay mecanismo que la guarde sola — por
+  eso la regla de oro: **nunca hagas `/clear` sin `/wrap` antes.**
 
 ## Estructura en el proyecto consumidor
 
     docs/
     ├── project-state.md
     ├── project-decisions.md
-    ├── manual.md            # copia de este archivo
+    ├── manual.md            # copia de este archivo (mira el sello de versión arriba)
     └── tasks/
         ├── ACTIVE           # una línea: carpeta activa, p.ej. "003-dark-mode"
         ├── NNN-slug/
         │   ├── handoff.md       # 1º en leerse, último en escribirse
-        │   ├── current-task.md  # cabecera (modo/etapa/objetivo) + progreso/TODOs/ideas
+        │   ├── current-task.md  # cabecera (modo/etapa/recorrido/objetivo) + progreso/TODOs/ideas
         │   └── decision-log.md  # append-only, event-driven
         └── done/            # tareas cerradas
 
@@ -53,9 +57,8 @@ Regla que aplica a **todas** las rutinas de abajo:
 
 ## El lifecycle BSAF
 
-Toda tarea tiene un **Modo** (elegido una vez al crearla) y una **Etapa actual** (avanza
-conversacionalmente durante la vida de la tarea). Ambos viven en la cabecera de
-`current-task.md`.
+Toda tarea tiene un **Modo** (elegido una vez al crearla) y avanza por **Etapas**. El estado
+vive en la cabecera de `current-task.md`: `Modo`, `Etapa actual` y `Recorrido` (ver abajo).
 
 **Modo** — se decide al hacer `/task new`:
 
@@ -76,25 +79,61 @@ no un subagente separado):
 | Verify | QA / Security / Performance | Prueba, revisa seguridad y performance, confirma que funciona |
 | Wrap | — | Guarda estado en disco (rutina `/wrap`) |
 
-**Secuencia:**
+**Cómo se comporta cada rol** (postura, no solo tarea):
+
+- **Explorador (Discover):** no propone soluciones todavía; mapea qué existe, qué
+  restricciones hay y qué NO se debe tocar.
+- **Product Manager (Frame/Spec):** pregunta por el problema, el usuario y el criterio de
+  éxito antes de hablar de solución; no salta a código.
+- **Software Architect (Design):** pone 2-3 enfoques sobre la mesa con trade-offs y
+  recomienda uno; piensa en límites, interfaces y qué se puede probar por separado.
+- **Crítico (Challenge):** intenta romper su propio diseño; busca el caso que falla, el
+  enfoque más simple y el supuesto no verificado.
+- **Senior Engineer (Build):** implementa en slices pequeños y verificables; sigue los
+  patrones del código existente en vez de imponer los suyos.
+- **QA / Security / Performance (Verify):** no confía en "debería funcionar"; ejercita el
+  cambio de verdad, busca inputs que rompan, revisa datos sensibles y costos.
+
+**Secuencia completa:**
 
 - Greenfield: Frame → Spec → Design → Challenge → Build → Verify → Wrap
 - Brownfield: Discover → Frame → Spec → Design → Challenge → Build → Verify → Wrap
 
+**Escala el lifecycle a la tarea.** Las etapas son *fases de pensamiento*, no un checklist
+obligatorio. Una tarea grande las recorre todas; una tarea chica **colapsa o salta** etapas
+(Frame+Spec en una frase, o directo a Build+Verify). Al crear la tarea, el agente **propone
+el camino mínimo útil** según el tamaño y lo deja reflejado en `Recorrido`. Un fix de 20
+minutos no debe arrastrarse por 7 etapas.
+
+**Recorrido** — la línea de tiempo de etapas realmente recorridas, en la cabecera de
+`current-task.md`. Formato: etapas hechas con `✓`, la etapa en curso con `(actual)`, separadas
+por `·`. Ejemplos:
+
+    Recorrido: Frame ✓ · Spec ✓ · Design (actual)          # tarea normal a medio camino
+    Recorrido: Build (actual)                               # fix chico que saltó a Build
+
+El `Recorrido` es lo que hace auditables las Golden Rules: sin él, en `/wrap` no habría forma
+de saber por qué etapas pasó la tarea. Cada vez que se avanza de etapa, el agente **añade** la
+anterior con `✓` y marca la nueva con `(actual)`.
+
 **Cómo se avanza de etapa:** conversacionalmente. El usuario dice "pasemos a diseño" / "ya
-cerramos el spec", o el agente lo propone ("¿avanzamos a Design?"). Al confirmarse, el
-agente actualiza el campo `Etapa actual` en `current-task.md` él mismo. No hay comando
-dedicado por etapa. Nada impide saltar etapas — el sistema solo lo hace visible.
+cerramos el spec", o el agente lo propone ("¿avanzamos a Design?"). Al confirmarse, el agente
+actualiza `Etapa actual` **y** `Recorrido` en `current-task.md`. No hay comando dedicado por
+etapa. Nada impide saltar etapas — el sistema solo lo hace visible en el `Recorrido`.
 
 ## Golden Rules (advertencia, no bloqueo)
 
-El agente las revisa en `/wrap` como checklist. Si detecta una violación aparente, la
-**señala** en el resumen; nunca bloquea la acción. El usuario decide.
+El agente las revisa en `/wrap` **leyendo el `Recorrido`** de la tarea. Si detecta una
+violación aparente, la **señala** en el resumen; nunca bloquea la acción. El usuario decide.
 
-1. No Code before Spec — ¿hay Build sin que se haya registrado una etapa Spec?
-2. No Spec before Problem — ¿hay Spec sin un Frame que defina el problema?
-3. No Build before Design — ¿se empezó a construir sin una etapa Design?
-4. No Merge before Verify — ¿se va a cerrar/mergear sin pasar por Verify?
+Se aplican **con criterio de tamaño**: protegen contra *saltarse el pensamiento*, no contra
+*no tener una etapa formal*. En una tarea chica, un objetivo de una frase ya cuenta como
+Frame+Spec — no hace falta una etapa separada para satisfacer la regla.
+
+1. No Code before Spec — ¿el `Recorrido` llega a Build sin Spec (ni un objetivo claro que lo sustituya)?
+2. No Spec before Problem — ¿hay Spec sin Frame (sin problema definido)?
+3. No Build before Design — ¿se empezó Build sin Design en una tarea que sí lo ameritaba?
+4. No Merge before Verify — ¿se va a cerrar/mergear sin que el `Recorrido` incluya Verify?
 5. No Context Reset before Wrap — nunca `/clear` sin `/wrap` antes.
 
 ------------------------------------------------------------------------
@@ -125,14 +164,17 @@ las anota en la sección "Ideas fuera de alcance" de `current-task.md` y se sigu
    la etapa inicial: Frame para greenfield, Discover para brownfield.
 3. Haz una **mini-entrevista** (rol Product Manager, 2-3 preguntas): ¿qué problema resuelve?,
    ¿para quién?, ¿qué NO entra (alcance)? Adapta las preguntas a lo que el usuario ya dijo.
-4. Propón un slug kebab-case corto derivado del problema. Muéstralo y pide confirmar o
+4. **Propón el camino del lifecycle** según el tamaño estimado: para algo grande, la
+   secuencia completa; para algo chico, un camino colapsado (p. ej. "esto es chico, propongo
+   ir directo a Build → Verify"). Deja que el usuario ajuste.
+5. Propón un slug kebab-case corto derivado del problema. Muéstralo y pide confirmar o
    ajustar. **No crees nada hasta que el usuario confirme.**
-5. Al confirmar: crea `docs/tasks/NNN-slug/` con `handoff.md`, `current-task.md`,
+6. Al confirmar: crea `docs/tasks/NNN-slug/` con `handoff.md`, `current-task.md`,
    `decision-log.md` desde las plantillas. **Tú redactas** la cabecera de `current-task.md`
-   (`Modo`, `Etapa actual`, `Objetivo`, `Alcance`) con lo recogido en la entrevista — el
-   usuario no rellena plantillas.
-6. Escribe `NNN-slug` (una línea) en `docs/tasks/ACTIVE`.
-7. No commitees salvo que el usuario lo pida.
+   (`Modo`, `Etapa actual`, `Recorrido` inicializado con la etapa de arranque marcada
+   `(actual)`, `Objetivo`, `Alcance`) con lo recogido en la entrevista.
+7. Escribe `NNN-slug` (una línea) en `docs/tasks/ACTIVE`.
+8. No commitees salvo que el usuario lo pida.
 
 ## Rutina: `/wrap`
 
@@ -140,16 +182,18 @@ Lee `docs/tasks/ACTIVE` para saber la tarea activa. Si no existe o está vacío,
 detente. Sobre la tarea activa, en este orden:
 
 1. **`current-task.md`**: actualiza "Progreso" y "TODOs abiertos" con el estado real (lo
-   redactas tú a partir de lo que pasó en la sesión). Actualiza `Etapa actual` si avanzó.
-   Si surgieron ideas fuera de alcance no anotadas aún, agrégalas a esa sección. No toques
+   redactas tú a partir de lo que pasó en la sesión). Si la etapa avanzó, actualiza
+   `Etapa actual` **y** `Recorrido` (marca la anterior con `✓`, la nueva con `(actual)`). Si
+   surgieron ideas fuera de alcance no anotadas aún, agrégalas a esa sección. No toques
    objetivo/alcance salvo que hayan cambiado de verdad.
 2. **`decision-log.md`**: ¿se tomó alguna decisión nueva en esta sesión (se eligió X sobre
    Y, con una razón)? Si sí, apéndice una entrada con fecha, decisión y por qué. Si no, no
    agregues nada.
-3. **Golden Rules**: revisa el checklist. Si detectas una violación aparente (p. ej.
-   `Etapa actual: Build` sin que haya habido Spec), **señálalo** en el resumen. No bloquees.
+3. **Golden Rules**: revísalas leyendo el `Recorrido` y con criterio de tamaño. Si detectas
+   una violación aparente (p. ej. `Recorrido` con Build pero sin Spec ni objetivo claro),
+   **señálalo** en el resumen. No bloquees.
 4. **`handoff.md`** (último): reescríbelo entero con "Dónde quedamos", "Próxima acción
-   inmediata" y "Contexto mínimo para arrancar". Incluye el Modo y la Etapa actual.
+   inmediata" y "Contexto mínimo para arrancar". Incluye Modo, Etapa actual y Recorrido.
 5. Muestra al usuario un **resumen corto**: qué archivos tocaste, en qué etapa quedó la
    tarea, y cualquier advertencia de golden rules. **No commitees** salvo instrucción.
 
@@ -178,7 +222,8 @@ Materializa BSAF en el proyecto actual (el directorio de trabajo). Fuente del ma
 1. Crea `docs/tasks/` con un `done/` vacío y un `ACTIVE` vacío.
 2. Si no existen, copia `~/.claude/bsaf/templates/project-state.md` →
    `docs/project-state.md` y `.../project-decisions.md` → `docs/project-decisions.md`.
-3. Copia `~/.claude/bsaf/manual.md` → `docs/manual.md`.
+3. Copia `~/.claude/bsaf/manual.md` → `docs/manual.md` (conserva el sello de versión: sirve
+   para saber con qué versión de BSAF se materializó este proyecto).
 4. **Pointers sin sobrescribir:** añade al final del `CLAUDE.md` del proyecto (créalo si no
    existe) el contenido de `~/.claude/bsaf/templates/claude-pointer.md`. Igual para
    `AGENTS.md` con `agents-pointer.md`. Si el bloque ya está presente, no lo dupliques.

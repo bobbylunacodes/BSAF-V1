@@ -1,7 +1,8 @@
 # BSAF — Bobby Software AI Framework
 
-Un framework de ingeniería de software **AI-native**: memoria de trabajo por tarea
-(clearing-first) + un lifecycle guiado que el agente interpreta y conduce conversacionalmente.
+**Preset v0.1.0** · Un framework de ingeniería de software **AI-native**: memoria de trabajo
+por tarea (clearing-first) + un lifecycle guiado que el agente interpreta y conduce
+conversacionalmente.
 
 Evolución directa de [MDpreset](https://github.com/bobbylunacodes/MDpreset-bobbylunacodes):
 conserva su mecánica probada (guardar estado en disco, preferir **clearing** sobre
@@ -50,3 +51,20 @@ Deja los comandos en `~/.claude/commands/` y el material en `~/.claude/bsaf/`.
 ## Codex
 
 Codex lee `AGENTS.md` del proyecto → `docs/manual.md`, y ejecuta las mismas rutinas.
+
+## Estado y límites conocidos
+
+BSAF v0.1.0 es un MVP funcional y honesto sobre lo que **todavía no** hace:
+
+- **Una sola tarea activa.** `docs/tasks/ACTIVE` es una línea; no hay `/task list` ni
+  switch/resume. El trabajo interleaved (saltar a otra tarea y volver) aún no está
+  soportado — solo el flujo "idea fuera de alcance → tarea futura". *(Roadmap: multi-tarea.)*
+- **La capa "Sesión" es un concepto, no un mecanismo.** De las tres capas de memoria, solo
+  dos viven en disco; la sesión es efímera y su único legado es lo que `/wrap` guarda.
+- **El lifecycle es advisory, no un gate.** Las Golden Rules avisan pero no bloquean; el
+  `Recorrido` de cada tarea las hace auditables, pero nada fuerza el orden.
+- **`manual.md` se vendorea por proyecto.** `/bsaf` copia el manual a `docs/manual.md` con su
+  sello de versión; aún no hay `/bsaf update` para re-sincronizar copias viejas.
+
+La visión de largo plazo (vocabulario, playbooks, roles como subagentes reales) está en
+[docs/MANIFESTO.md](docs/MANIFESTO.md).
