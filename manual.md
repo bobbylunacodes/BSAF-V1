@@ -9,8 +9,8 @@ BSAF no es un motor de reglas duras: es una **guía interpretada por el agente**
 conduce al usuario de la mano, conversacionalmente, y **redacta él mismo los archivos** a
 partir del Q&A. El usuario nunca edita markdown a mano.
 
-La visión y filosofía completas están en [docs/MANIFESTO.md](docs/MANIFESTO.md). Este
-manual es la parte operativa: qué hace el agente, paso a paso.
+La visión y filosofía completas están en el manifiesto BSAF (`docs/MANIFESTO.md` en el repo
+del framework). Este manual es la parte operativa: qué hace el agente, paso a paso.
 
 ------------------------------------------------------------------------
 
