@@ -8,7 +8,8 @@ DEST_HOME="$HOME/.claude/bsaf"
 mkdir -p "$DEST_CMD" "$DEST_HOME"
 
 # Respalda cualquier comando existente antes de sobrescribirlo (p. ej. un MDpreset previo).
-BACKUP="$DEST_CMD/.bsaf-backup"
+# OJO: fuera de $DEST_CMD — una subcarpeta ahí la carga Claude Code como namespace de comandos.
+BACKUP="$DEST_HOME/command-backup"
 backed_up=0
 for cmd in wrap task bsaf; do
   if [ -f "$DEST_CMD/$cmd.md" ]; then
